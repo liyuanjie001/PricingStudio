@@ -1,12 +1,13 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { seedLegacySample } from './legacy-samples.test-helper';
 import { analyze, analyzeTeam, changePackageBilling, createPackage, createTeamPackage, editPackage } from './domain';
 import { analyzeModelVideos, VIDEO_MODELS } from './model-videos';
 import { ComparisonScroll } from './ComparisonScroll';
 
 vi.mock('./export', () => ({ exportPlan: vi.fn().mockResolvedValue(undefined) }));
-beforeEach(() => localStorage.clear());
+beforeEach(() => { localStorage.clear(); seedLegacySample(); });
 afterEach(cleanup);
 
 describe('model video prices', () => {

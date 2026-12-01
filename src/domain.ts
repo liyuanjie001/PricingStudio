@@ -284,12 +284,37 @@ export function createPackage(name = '新套餐', listPrice = '100', discount = 
   return { id: uid(), name, billingCycle: 'quarterly', listPrice, discount, targetMargin, accountCount: '0', manualCredits: null, note: '' };
 }
 export function defaultPackages(): Package[] {
-  return [createPackage('基础套餐', '100', '0', '30'), createPackage('标准套餐', '200', '5', '35'),
-    createPackage('专业套餐', '500', '10', '40'), createPackage('旗舰套餐', '1000', '15', '45')];
+  const personal = (name: string, price: string, margin: string, accounts: string, cycle: BillingCycle = 'quarterly'): Package =>
+    ({ ...createPackage(name, price, '0', margin), accountCount: accounts, billingCycle: cycle });
+  return [
+    { ...personal('基础套餐', '500', '62', '2'), discountCredits: '690' },
+    personal('标准套餐', '1000', '56', '5'),
+    personal('专业套餐', '2000', '52', '10'),
+    personal('旗舰套餐', '5000', '48', '30'),
+    personal('基础套餐 · 年付', '2000', '58', '2', 'annual'),
+    personal('标准套餐 · 年付', '4000', '52', '5', 'annual'),
+    personal('专业套餐 · 年付', '8000', '48', '10', 'annual'),
+  ];
+}
+export function defaultTeam(): TeamState {
+  const team = (name: string, price: string, margin: string, accounts: string, cycle: BillingCycle = 'quarterly', fixedSeatCredits: string | null = null): TeamPackage =>
+    ({ ...createTeamPackage(name), seatPrice: price, targetMargin: margin, accountCount: accounts, billingCycle: cycle, fixedSeatCredits });
+  const packages = [
+    team('团队套餐 1', '700', '50', '5'),
+    team('团队套餐 2', '1000', '45', '10'),
+    team('团队套餐 3', '2500', '40', '30'),
+    team('团队套餐 1 · 年付', '2800', '48', '5', 'annual'),
+    team('团队套餐 2 · 年付', '4000', '43', '10', 'annual', '8800'),
+    team('团队套餐 3 · 年付', '10000', '38', '30', 'annual', '23200'),
+  ];
+  return { packages, selectedId: packages[0].id };
 }
 export function createPlan(name = '我的定价方案', empty = false): Plan {
   const packages = empty ? [] : defaultPackages();
-  return { id: uid(), name, creditUnitCost: DEFAULT_CREDIT_COST, edition: 'personal', team: createTeam(), packages, selectedId: packages[0]?.id ?? '', updatedAt: new Date().toISOString() };
+  const team = empty ? createTeam() : defaultTeam();
+  return { id: uid(), name, creditUnitCost: DEFAULT_CREDIT_COST, edition: 'personal', team, packages,
+    packageOrder: [...packages.map(p => `personal:${p.id}`), ...team.packages.map(p => `team:${p.id}`)],
+    selectedId: packages[0]?.id ?? '', updatedAt: new Date().toISOString() };
 }
 export function initialState(): StudioState {
   const plan = createPlan();
@@ -339,7 +364,7 @@ export function studioReducer(state: StudioState, action: Action): StudioState {
     next.packages = plan.packages.filter(p => p.id !== action.id);
     if (next.selectedId === action.id) next.selectedId = next.packages[0]?.id ?? '';
   }
-  if (action.type === 'reset') { next.packages = defaultPackages(); next.selectedId = next.packages[0].id; next.team = createTeam(); next.creditUnitCost = DEFAULT_CREDIT_COST; }
+  if (action.type === 'reset') { next.packages = defaultPackages(); next.selectedId = next.packages[0].id; next.team = defaultTeam(); next.creditUnitCost = DEFAULT_CREDIT_COST; next.packageOrder = []; }
   if (action.type === 'save') { next.name = action.name; next.savedAt = next.updatedAt; }
   next.packageOrder = orderedPackages(next).map(entry => entry.key);
   return { ...state, plans: state.plans.map(p => p.id === plan.id ? next : p) };

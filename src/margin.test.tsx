@@ -2,12 +2,13 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { seedLegacySample } from './legacy-samples.test-helper';
 import { analyze, analyzeTeam, changePackageBilling, createPackage, createTeamPackage, editPackage, editTeamPackage, initialState, restoreState, setPackageMargin, setTeamMargin } from './domain';
 import { STORAGE_KEY } from './storage';
 import { VIDEO_MODELS } from './model-videos';
 
 vi.mock('./export', () => ({ exportPlan: vi.fn().mockResolvedValue(undefined) }));
-beforeEach(() => localStorage.clear());
+beforeEach(() => { localStorage.clear(); seedLegacySample(); });
 afterEach(cleanup);
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 

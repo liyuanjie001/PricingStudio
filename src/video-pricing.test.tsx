@@ -1,11 +1,12 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { seedLegacySample } from './legacy-samples.test-helper';
 import { analyze, analyzeTeam, changePackageBilling, createPackage, createTeamPackage, forBillingCycle, restoreState } from './domain';
 import { STORAGE_KEY } from './storage';
 
 vi.mock('./export', () => ({ exportPlan: vi.fn().mockResolvedValue(undefined) }));
-beforeEach(() => localStorage.clear());
+beforeEach(() => { localStorage.clear(); seedLegacySample(); });
 afterEach(cleanup);
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 

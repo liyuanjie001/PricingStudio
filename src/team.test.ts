@@ -23,7 +23,7 @@ describe('price-first team packages', () => {
     team.packages.push(second);
     const changed = replaceTeamPackage(team, editTeamPackage(second, 'discount', '20'));
     expect(changed.packages[0]).toEqual(first);
-    expect(analyzeTeam(changed.packages[1])).toMatchObject({ seatPrice: 500, credits: 2049, salePrice: 1200, budget: 480, accountCost: 130, actualCost: 539.8, profit: 660.2 });
+    expect(analyzeTeam(changed.packages.at(-1)!)).toMatchObject({ seatPrice: 500, credits: 2049, salePrice: 1200, budget: 480, accountCost: 130, actualCost: 539.8, profit: 660.2 });
   });
   it('keeps the configured price, target and credits while discount changes actual margin', () => {
     expect(analyzeTeam(editTeamPackage(createTeamPackage(), 'discount', '10'))).toMatchObject({
@@ -36,7 +36,7 @@ describe('price-first team packages', () => {
     expect(analyzeTeam(editTeamPackage(p, 'accountCount', '4')).credits).toBe(1480);
   });
   it('changes credit counts without changing configured prices when the unit cost changes', () => {
-    const plan = createPlan(); plan.team.packages.push({ ...createTeamPackage('第二个'), seatPrice: '500' });
+    const plan = createPlan(); plan.team.packages = [createTeamPackage(), { ...createTeamPackage('第二个'), seatPrice: '500' }];
     const next = changeCreditCost(plan, '0.1');
     expect(analyzeTeam(next.team.packages[0], next.creditUnitCost)).toMatchObject({ credits: 1480, listPrice: 400, actualCost: 200 });
     expect(analyzeTeam(next.team.packages[1], next.creditUnitCost)).toMatchObject({ credits: 4480, listPrice: 1000, actualCost: 500 });
@@ -82,13 +82,13 @@ describe('price-first team packages', () => {
     s = studioReducer(s, { type: 'team', team: replaceTeamPackage(team, editTeamPackage(team.packages[0], 'discount', '10')) });
     s = studioReducer(s, { type: 'save', name: '复制团队', asNew: true });
     const next = s.plans[1].team;
-    s = studioReducer(s, { type: 'team', team: replaceTeamPackage(next, editTeamPackage(next.packages[0], 'accountCount', '5')) });
-    expect(s.plans[0].team.packages[0].accountCount).toBe('2');
-    expect(s.plans[1].team.packages[0].accountCount).toBe('5');
+    s = studioReducer(s, { type: 'team', team: replaceTeamPackage(next, editTeamPackage(next.packages[0], 'accountCount', '7')) });
+    expect(s.plans[0].team.packages[0].accountCount).toBe('5');
+    expect(s.plans[1].team.packages[0].accountCount).toBe('7');
     expect(s.plans[1].packages).toEqual(personal);
     expect(restoreState(JSON.stringify(s))).toEqual(s);
     s = studioReducer(s, { type: 'reset' });
-    expect(s.plans[1].team.packages).toHaveLength(1);
+    expect(s.plans[1].team.packages).toHaveLength(6);
     expect(s.plans[1].team.packages[0].seatCount).toBe('2');
     expect(s.plans[0].team.packages[0].discount).toBe('10');
   });

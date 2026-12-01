@@ -32,10 +32,10 @@ describe('independent package billing', () => {
     const first = state.plans[0].packages[0];
     state = studioReducer(state, { type: 'replace', id: first.id, package: changePackageBilling(first, 'annual') });
     const restored = restoreState(JSON.stringify(state));
-    expect(restored.plans[0].packages.map(p => p.billingCycle)).toEqual(['annual', 'quarterly', 'quarterly', 'quarterly']);
+    expect(restored.plans[0].packages.map(p => p.billingCycle)).toEqual(['annual', 'quarterly', 'quarterly', 'quarterly', 'annual', 'annual', 'annual']);
     expect(restored.plans[0].team.packages[0].billingCycle).toBe('quarterly');
     expect(restored).toEqual(state);
-    expect(studioReducer(state, { type: 'reset' }).plans[0].packages.every(p => p.billingCycle === 'quarterly')).toBe(true);
+    expect(studioReducer(state, { type: 'reset' }).plans[0].packages.map(p => p.billingCycle)).toEqual(['quarterly', 'quarterly', 'quarterly', 'quarterly', 'annual', 'annual', 'annual']);
   });
   it('migrates old global annual configuration once without multiplying new packages', () => {
     const legacy = JSON.parse(JSON.stringify(initialState()));
@@ -44,8 +44,8 @@ describe('independent package billing', () => {
     for (const p of legacy.plans[0].team.packages) { delete p.billingCycle; delete p.fixedSeatCredits; }
     const restored = restoreState(JSON.stringify(legacy));
     expect(restored.plans[0]).not.toHaveProperty('billingCycle');
-    expect(restored.plans[0].packages[0]).toMatchObject({ billingCycle: 'annual', listPrice: '400' });
-    expect(restored.plans[0].team.packages[0]).toMatchObject({ billingCycle: 'annual', seatPrice: '800', fixedSeatCredits: '1480' });
+    expect(restored.plans[0].packages[0]).toMatchObject({ billingCycle: 'annual', listPrice: '2000' });
+    expect(restored.plans[0].team.packages[0]).toMatchObject({ billingCycle: 'annual', seatPrice: '2800', fixedSeatCredits: '5700' });
     expect(restoreState(JSON.stringify(restored))).toEqual(restored);
   });
   it('defaults missing cycles to quarterly and rejects invalid cycles and overflow', () => {

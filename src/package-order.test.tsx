@@ -24,13 +24,13 @@ it('keeps mixed editions in insertion order through edits, copies, deletion and 
   fireEvent.click(screen.getByRole('button', { name: '新增个人套餐' }));
   fireEvent.click(screen.getByRole('button', { name: '保存套餐' }));
   fireEvent.click(screen.getByRole('button', { name: '复制基础套餐' }));
-  const expected = [...original, '团队套餐 2对比', '新套餐 5对比', '基础套餐 · 副本对比'];
+  const expected = [...original, '团队套餐 7对比', '新套餐 8对比', '基础套餐 · 副本对比'];
   expect(rowNames()).toEqual(expected);
   expectSequentialNumbers();
   fireEvent.change(screen.getByLabelText('基础套餐原价'), { target: { value: '9000' } });
   fireEvent.change(screen.getByLabelText('基础套餐优惠'), { target: { value: '80' } });
   fireEvent.change(screen.getByLabelText('基础套餐毛利率'), { target: { value: '20' } });
-  fireEvent.change(screen.getByLabelText('团队套餐 2每席原价'), { target: { value: '50' } });
+  fireEvent.change(screen.getByLabelText('团队套餐 7每席原价'), { target: { value: '50' } });
   expect(rowNames()).toEqual(expected);
   expect(screen.queryByLabelText('套餐排序')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '成本预算' })).not.toBeInTheDocument();
@@ -77,7 +77,7 @@ it('copies team rows with their full configuration, selects the copy and persist
 it('confirms or cancels team row deletion and keeps a valid editor selection', () => {
   render(<App />);
   const table = within(screen.getByRole('table', { name: '套餐对比数据' }));
-  expect(table.getByRole('button', { name: '删除团队套餐 1' })).toBeDisabled();
+  expect(table.getByRole('button', { name: '删除团队套餐 1' })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: '新增团队套餐' }));
   fireEvent.click(screen.getByRole('button', { name: '保存套餐' }));
   fireEvent.click(table.getByRole('button', { name: '删除团队套餐 1' }));
@@ -86,13 +86,14 @@ it('confirms or cancels team row deletion and keeps a valid editor selection', (
   fireEvent.click(table.getByRole('button', { name: '删除团队套餐 1' }));
   fireEvent.click(table.getByRole('button', { name: '确认删除团队套餐 1' }));
   expect(table.queryByRole('row', { name: '团队套餐 1对比' })).not.toBeInTheDocument();
-  expect(screen.getByLabelText('团队套餐名称')).toHaveValue('团队套餐 2');
+  expect(screen.getByLabelText('团队套餐名称')).toHaveValue('团队套餐 7');
+  fireEvent.click(table.getByRole('button', { name: '团队套餐 2' }));
   fireEvent.click(table.getByRole('button', { name: '复制团队套餐 2' }));
   fireEvent.click(table.getByRole('button', { name: '删除团队套餐 2 · 副本' }));
   fireEvent.click(table.getByRole('button', { name: '确认删除团队套餐 2 · 副本' }));
   expect(screen.getByLabelText('团队套餐名称')).toHaveValue('团队套餐 2');
   expect(table.getByRole('row', { name: '团队套餐 2对比' })).toHaveAttribute('aria-current', 'true');
-  expect(table.getByRole('button', { name: '删除团队套餐 2' })).toBeDisabled();
+  expect(table.getByRole('button', { name: '删除团队套餐 2' })).toBeEnabled();
   expectSequentialNumbers();
 });
 
@@ -103,5 +104,5 @@ it('preserves legacy array order and safely normalizes obsolete or duplicate ord
   expect(restored.plans[0].packageOrder).toEqual(original);
   plan.packageOrder = [original[4], 'personal:removed', original[4], original[0]];
   const repaired = restoreState(JSON.stringify(state)).plans[0];
-  expect(repaired.packageOrder).toEqual([original[4], original[0], ...original.slice(1, 4)]);
+  expect(repaired.packageOrder).toEqual([original[4], original[0], ...original.filter(key => key !== original[4] && key !== original[0])]);
 });

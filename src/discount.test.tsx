@@ -1,11 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { seedLegacySample } from './legacy-samples.test-helper';
 import { analyze, analyzeTeam, changeCreditCost, changePackageBilling, createPackage, createPlan, createTeamPackage, editPackage, editTeamPackage, initialState, restoreState } from './domain';
 import { STORAGE_KEY } from './storage';
 
 vi.mock('./export', () => ({ exportPlan: vi.fn().mockResolvedValue(undefined) }));
-beforeEach(() => localStorage.clear());
+beforeEach(() => { localStorage.clear(); seedLegacySample(); });
 afterEach(cleanup);
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
@@ -68,7 +69,7 @@ describe('discount changes revenue, not the existing allocation', () => {
   });
   it('persists personal allocation holds and scales them when making an annual copy', () => {
     const state = initialState();
-    const p = editPackage(state.plans[0].packages[0], 'discount', '10');
+    const p = editPackage({ ...createPackage('保留积分', '100'), manualCredits: '350' }, 'discount', '10');
     state.plans[0].packages[0] = p;
     const restored = restoreState(JSON.stringify(state));
     expect(analyze(restored.plans[0].packages[0])).toMatchObject({ credits: 350, actualCost: 70, profit: 20 });

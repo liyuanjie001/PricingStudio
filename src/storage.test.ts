@@ -5,7 +5,12 @@ import { initialState } from './domain';
 const legacy = JSON.stringify({ version: 1, activeId: 'plan', plans: [{ id: 'plan', name: '旧方案', selectedId: 'p', packages: [{ id: 'p', name: '旧套餐', listPrice: '100', discount: '10', targetMargin: '40' }] }] });
 beforeEach(() => localStorage.clear());
 describe('local migration and recovery', () => {
-  it('loads sample data on the first visit', () => expect(loadState(localStorage).state.plans[0].packages).toHaveLength(4));
+  it('loads thirteen sample packages on the first visit', () => {
+    const plan = loadState(localStorage).state.plans[0];
+    expect(plan.packages).toHaveLength(7);
+    expect(plan.team.packages).toHaveLength(6);
+    expect(plan.packageOrder).toHaveLength(13);
+  });
   it('backs up and preserves legacy data before writing the new version', () => {
     localStorage.setItem(LEGACY_KEY, legacy); const loaded = loadState(localStorage);
     expect(localStorage.getItem(LEGACY_KEY)).toBe(legacy); expect(localStorage.getItem(BACKUP_KEY)).toBe(legacy);

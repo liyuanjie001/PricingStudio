@@ -2,11 +2,12 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { seedLegacySample } from './legacy-samples.test-helper';
 import { STORAGE_KEY } from './storage';
 import { restoreState } from './domain';
 
 vi.mock('./export', () => ({ exportPlan: vi.fn().mockResolvedValue(undefined) }));
-beforeEach(() => localStorage.clear());
+beforeEach(() => { localStorage.clear(); seedLegacySample(); });
 afterEach(cleanup);
 function openTeam() { render(<App />); fireEvent.click(screen.getByRole('button', { name: '团队版' })); }
 function change(label: string, value: string) { fireEvent.change(screen.getByLabelText(label), { target: { value } }); }
@@ -171,7 +172,8 @@ describe('team packages workspace', () => {
     expect(screen.getByLabelText('团队套餐优惠')).toHaveValue('0');
     expect(screen.getByTestId('seat-count')).toHaveTextContent('2 个席位');
     expect(screen.getByRole('row', { name: '团队套餐 1对比' })).toHaveClass('selected-row');
-    expect(screen.queryByRole('row', { name: '团队套餐 2对比' })).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: '团队套餐 2对比' })).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: '套餐对比数据' })).getAllByRole('row')).toHaveLength(14);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

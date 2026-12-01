@@ -68,9 +68,9 @@ describe('price → budget → credits', () => {
   it('updates the whole plan rate while preserving manual credits', () => {
     let plan = createPlan(); plan.packages[1] = editPackage(plan.packages[1], 'credits', '500');
     plan = changeCreditCost(plan, '0.1');
-    expect(analyze(plan.packages[0], plan.creditUnitCost).credits).toBe(700);
+    expect(analyze(plan.packages[0], plan.creditUnitCost).credits).toBe(1380);
     expect(analyze(plan.packages[1], plan.creditUnitCost).credits).toBe(500);
-    expect(analyze(plan.packages[1], plan.creditUnitCost).actualCost).toBe(50);
+    expect(analyze(plan.packages[1], plan.creditUnitCost).actualCost).toBe(180);
   });
   it('does not lose a credit due to floating point rounding', () => {
     expect(analyze(createPackage('Decimal', '1', '0', '40')).credits).toBe(3);
@@ -117,7 +117,15 @@ describe('price → budget → credits', () => {
 
 describe('plan state', () => {
   it('sets sample prices and never stores obsolete quantity/cost drivers', () => {
-    expect(defaultPackages().map(p => p.listPrice)).toEqual(['100', '200', '500', '1000']);
+    expect(defaultPackages().map(p => p.listPrice)).toEqual(['500', '1000', '2000', '5000', '2000', '4000', '8000']);
+    const entries = orderedPackages(createPlan());
+    expect(entries).toHaveLength(13);
+    expect(entries.map(({ p }) => p.name)).toEqual([
+      '基础套餐', '标准套餐', '专业套餐', '旗舰套餐', '基础套餐 · 年付', '标准套餐 · 年付', '专业套餐 · 年付',
+      '团队套餐 1', '团队套餐 2', '团队套餐 3', '团队套餐 1 · 年付', '团队套餐 2 · 年付', '团队套餐 3 · 年付',
+    ]);
+    expect(defaultPackages()[0]).toMatchObject({ accountCount: '2', targetMargin: '62', discountCredits: '690' });
+    expect(entries.at(-1)?.p).toMatchObject({ seatPrice: '10000', targetMargin: '38', fixedSeatCredits: '23200', billingCycle: 'annual' });
     expect(defaultPackages()[0]).not.toHaveProperty('quantity'); expect(defaultPackages()[0]).not.toHaveProperty('driver');
   });
   it('keeps copied plans independent', () => {
@@ -139,7 +147,7 @@ describe('plan state', () => {
     s = studioReducer(s, { type: 'newPlan', name: '第二份' }); const active = s.activeId;
     s = studioReducer(s, { type: 'rename', id: first, name: '已改名' }); expect(s.activeId).toBe(active);
     s = studioReducer(s, { type: 'deletePlan', id: first }); expect(s.activeId).toBe(active);
-    s = studioReducer(s, { type: 'deletePlan', id: active }); expect(s.plans).toHaveLength(1); expect(s.plans[0].packages).toHaveLength(4);
+    s = studioReducer(s, { type: 'deletePlan', id: active }); expect(s.plans).toHaveLength(1); expect(orderedPackages(s.plans[0])).toHaveLength(13);
   });
   it('resets only the active plan and its conversion rate', () => {
     let s = initialState(); s = studioReducer(s, { type: 'unitCost', value: '0.8' });
@@ -154,6 +162,7 @@ describe('plan state', () => {
   });
   it('restores older v2 data without changing its calculations', () => {
     const s = initialState();
+    s.plans[0].packages.forEach(p => { p.accountCount = '0'; });
     const raw = JSON.stringify({ ...s, plans: s.plans.map(plan => ({ ...plan,
       packages: plan.packages.map(p => Object.fromEntries(Object.entries(p).filter(([key]) => key !== 'accountCount'))) })) });
     s.plans[0].packageOrder = orderedPackages(s.plans[0]).map(entry => entry.key);

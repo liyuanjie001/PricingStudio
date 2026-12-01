@@ -23,8 +23,10 @@ describe('Excel export', () => {
     plan.packageOrder = [`personal:${plan.packages[0].id}`, `team:${plan.team.packages[0].id}`,
       ...plan.packages.slice(1).map(p => `personal:${p.id}`)];
     const sheet = (await buildWorkbook(plan)).getWorksheet('全部套餐对比')!;
-    expect(Array.from({ length: 5 }, (_, index) => sheet.getCell(index + 2, 1).value))
-      .toEqual(['基础套餐', '团队套餐 1', '标准套餐', '专业套餐', '旗舰套餐']);
+    expect(Array.from({ length: 13 }, (_, index) => sheet.getCell(index + 2, 1).value))
+      .toEqual(['基础套餐', '团队套餐 1', '标准套餐', '专业套餐', '旗舰套餐',
+        '基础套餐 · 年付', '标准套餐 · 年付', '专业套餐 · 年付', '团队套餐 2', '团队套餐 3',
+        '团队套餐 1 · 年付', '团队套餐 2 · 年付', '团队套餐 3 · 年付']);
   });
   it('exports held personal credits and reduced margins after a discount edit', async () => {
     const plan = createPlan('折扣不改积分', true);
@@ -43,6 +45,7 @@ describe('Excel export', () => {
   it('exports numeric video prices for both editions and a dash when no videos are available', async () => {
     const plan = createPlan('视频单价', true);
     plan.packages = [{ ...createPackage('视频套餐', '500', '10'), manualCredits: '110' }, { ...createPackage('无视频'), manualCredits: '0' }];
+    plan.packageOrder = [];
     const read = new Workbook(); await read.xlsx.load(await (await buildWorkbook(plan)).xlsx.writeBuffer());
     const personal = read.getWorksheet('套餐对比')!;
     expect(personal.getCell('Z1').value).toBe('视频单价');
@@ -58,6 +61,7 @@ describe('Excel export', () => {
   it('exports mixed cycles with their independently configured totals', async () => {
     const plan = createPlan('年付方案', true);
     plan.packages = [changePackageBilling({ ...createPackage('个人年付', '100', '10', '40'), accountCount: '1' }, 'annual')];
+    plan.packageOrder = [];
     const read = new Workbook(); await read.xlsx.load(await (await buildWorkbook(plan)).xlsx.writeBuffer());
     const personal = read.getWorksheet('套餐对比')!;
     expect(personal.getCell('B2').value).toBe(400);
@@ -82,8 +86,8 @@ describe('Excel export', () => {
   });
   it('roundtrips team seat prices and final discounted profit with shared accounts', async () => {
     const plan = createPlan('团队方案'); plan.edition = 'team';
-    plan.team.packages[0] = editTeamPackage(plan.team.packages[0], 'discount', '10');
-    plan.team.packages.push({ ...createTeamPackage('专业团队'), seatCount: '3', seatPrice: '500', targetMargin: '60' });
+    plan.team.packages = [editTeamPackage(createTeamPackage(), 'discount', '10'),
+      { ...createTeamPackage('专业团队'), seatCount: '3', seatPrice: '500', targetMargin: '60' }];
     const read = new Workbook(); await read.xlsx.load(await (await buildWorkbook(plan)).xlsx.writeBuffer());
     const seats = read.getWorksheet('团队席位')!;
     expect(seats.getCell('B2').value).toBe(2);
