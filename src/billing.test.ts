@@ -7,7 +7,7 @@ describe('independent package billing', () => {
     const annual = changePackageBilling(p, 'annual');
     expect(p.listPrice).toBe('100');
     expect(annual.listPrice).toBe('400');
-    expect(analyze(annual)).toMatchObject({ salePrice: 360, credits: 560, accountCost: 104, profit: 144, margin: 40, videoCount: 50 });
+    expect(analyze(annual)).toMatchObject({ salePrice: 360, credits: 560, accountCost: 104, profit: 144, margin: 40, videoCount: 101 });
     expect(changePackageBilling(annual, 'annual')).toBe(annual);
     const edited = editPackage(annual, 'listPrice', '500');
     expect(analyze(edited)).toMatchObject({ salePrice: 450, accountCost: 104, credits: 830 });
@@ -18,7 +18,7 @@ describe('independent package billing', () => {
     const year = changePackageBilling(team, 'annual');
     expect(year.seatPrice).toBe('800');
     expect(analyzeTeam(year)).toMatchObject({ seatCount: 2, seatCredits: 1480, credits: 2960,
-      salePrice: 1440, actualCost: 800, accountCost: 208, profit: 640, margin: 400 / 9, videoCount: 268 });
+      salePrice: 1440, actualCost: 800, accountCost: 208, profit: 640, margin: 400 / 9, videoCount: 538 });
     const enlarged = editTeamPackage(year, 'seatCount', '3');
     expect(analyzeTeam(enlarged)).toMatchObject({ seatCredits: 1480, credits: 4440, salePrice: 2160, actualCost: 1096 });
     expect(analyzeTeam(enlarged).margin).toBeGreaterThan(analyzeTeam(year).margin!);
@@ -32,14 +32,16 @@ describe('independent package billing', () => {
     const first = state.plans[0].packages[0];
     state = studioReducer(state, { type: 'replace', id: first.id, package: changePackageBilling(first, 'annual') });
     const restored = restoreState(JSON.stringify(state));
-    expect(restored.plans[0].packages.map(p => p.billingCycle)).toEqual(['annual', 'quarterly', 'quarterly', 'quarterly', 'annual', 'annual', 'annual']);
+    expect(restored.plans[0].packages.map(p => p.billingCycle)).toEqual(['annual', 'quarterly', 'quarterly', 'quarterly', 'annual', 'annual', 'annual', 'annual', 'quarterly', 'quarterly', 'quarterly', 'quarterly']);
     expect(restored.plans[0].team.packages[0].billingCycle).toBe('quarterly');
     expect(restored).toEqual(state);
-    expect(studioReducer(state, { type: 'reset' }).plans[0].packages.map(p => p.billingCycle)).toEqual(['quarterly', 'quarterly', 'quarterly', 'quarterly', 'annual', 'annual', 'annual']);
+    expect(studioReducer(state, { type: 'reset' }).plans[0].packages.map(p => p.billingCycle)).toEqual(['quarterly', 'quarterly', 'quarterly', 'quarterly', 'annual', 'annual', 'annual', 'annual', 'quarterly', 'quarterly', 'quarterly', 'quarterly']);
   });
   it('migrates old global annual configuration once without multiplying new packages', () => {
     const legacy = JSON.parse(JSON.stringify(initialState()));
     legacy.plans[0].billingCycle = 'annual';
+    legacy.plans[0].packages = legacy.plans[0].packages.filter((p: { recharge?: boolean }) => !p.recharge);
+    legacy.plans[0].team.packages = [{ ...createTeamPackage(), seatPrice: '700', targetMargin: '50', accountCount: '5' }];
     for (const p of legacy.plans[0].packages) delete p.billingCycle;
     for (const p of legacy.plans[0].team.packages) { delete p.billingCycle; delete p.fixedSeatCredits; }
     const restored = restoreState(JSON.stringify(legacy));

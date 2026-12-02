@@ -7,15 +7,16 @@ describe('Excel export', () => {
   it('includes numeric model prices and handles unavailable videos in both editions', async () => {
     const plan = createPlan();
     plan.packages = [{ ...createPackage('模型价格', '500', '10'), manualCredits: '110' }];
-    plan.team.packages = [{ ...createTeamPackage('团队模型'), seatCount: '3', fixedSeatCredits: '33' }];
+    plan.team.packages = [{ ...createTeamPackage('团队模型'), seatCount: '3', fixedSeatCredits: '16' }];
     const read = new Workbook();
     await read.xlsx.load(await (await buildWorkbook(plan)).xlsx.writeBuffer());
     const sheet = read.getWorksheet('全部套餐对比')!;
-    expect(sheet.getCell('O1').value).toBe('Seedance 2.5 视频单价（480P · 34积分）');
-    expect(sheet.getCell('O2').value).toBe(150);
-    expect(sheet.getCell('S2').value).toBe(45);
-    expect(sheet.getCell('O3').value).toBe('—');
-    expect(sheet.getCell('P3').value).toBe(200);
+    expect(sheet.getCell('O1').value).toBe('wan 3.0 视频单价（480P · 5秒 · 5.5积分）');
+    expect(sheet.getCell('P1').value).toBe('Seedance 2.5 视频单价（480P · 5秒 · 17积分）');
+    expect(sheet.getCell('P2').value).toBe(75);
+    expect(sheet.getCell('O2').value).toBe(22.5);
+    expect(sheet.getCell('P3').value).toBe('—');
+    expect(sheet.getCell('Q3').value).toBe(200);
     expect(sheet.getCell('O2').numFmt).toContain('¥');
   });
   it('exports all packages in their stored mixed-edition insertion order', async () => {
@@ -23,9 +24,10 @@ describe('Excel export', () => {
     plan.packageOrder = [`personal:${plan.packages[0].id}`, `team:${plan.team.packages[0].id}`,
       ...plan.packages.slice(1).map(p => `personal:${p.id}`)];
     const sheet = (await buildWorkbook(plan)).getWorksheet('全部套餐对比')!;
-    expect(Array.from({ length: 13 }, (_, index) => sheet.getCell(index + 2, 1).value))
+    expect(Array.from({ length: 18 }, (_, index) => sheet.getCell(index + 2, 1).value))
       .toEqual(['基础套餐', '团队套餐 1', '标准套餐', '专业套餐', '旗舰套餐',
-        '基础套餐 · 年付', '标准套餐 · 年付', '专业套餐 · 年付', '团队套餐 2', '团队套餐 3',
+        '基础套餐 · 年付', '标准套餐 · 年付', '专业套餐 · 年付', '旗舰套餐 · 年付',
+        '积分充值 1', '积分充值2', '积分充值 3', '积分充值 4', '团队套餐 2', '团队套餐 3',
         '团队套餐 1 · 年付', '团队套餐 2 · 年付', '团队套餐 3 · 年付']);
   });
   it('exports held personal credits and reduced margins after a discount edit', async () => {
@@ -40,7 +42,7 @@ describe('Excel export', () => {
     expect(sheet.getCell('K2').value).toBe(70);
     expect(sheet.getCell('L2').value).toBe(20);
     expect(sheet.getCell('M2').value).toBeCloseTo(2 / 9);
-    expect(sheet.getCell('Z2').value).toBeCloseTo(90 / 31);
+    expect(sheet.getCell('Z2').value).toBeCloseTo(90 / 63);
   });
   it('exports numeric video prices for both editions and a dash when no videos are available', async () => {
     const plan = createPlan('视频单价', true);
@@ -49,18 +51,18 @@ describe('Excel export', () => {
     const read = new Workbook(); await read.xlsx.load(await (await buildWorkbook(plan)).xlsx.writeBuffer());
     const personal = read.getWorksheet('套餐对比')!;
     expect(personal.getCell('Z1').value).toBe('视频单价');
-    expect(personal.getCell('Z2').value).toBe(45);
+    expect(personal.getCell('Z2').value).toBe(22.5);
     expect(personal.getCell('Z3').value).toBe('—');
     expect(personal.getCell('Z2').numFmt).toContain('¥');
     const all = read.getWorksheet('全部套餐对比')!;
-    expect(all.getCell('N2').value).toBe(45);
+    expect(all.getCell('N2').value).toBe(22.5);
     expect(all.getCell('N3').value).toBe('—');
-    expect(all.getCell('N4').value).toBeCloseTo(400 / 66);
-    expect(read.getWorksheet('团队汇总')!.getCell('T2').value).toBeCloseTo(400 / 66);
+    expect(all.getCell('N4').value).toBeCloseTo(400 / 134);
+    expect(read.getWorksheet('团队汇总')!.getCell('T2').value).toBeCloseTo(400 / 134);
   });
   it('exports mixed cycles with their independently configured totals', async () => {
-    const plan = createPlan('年付方案', true);
-    plan.packages = [changePackageBilling({ ...createPackage('个人年付', '100', '10', '40'), accountCount: '1' }, 'annual')];
+    const plan = createPlan('360天方案', true);
+    plan.packages = [changePackageBilling({ ...createPackage('个人360天', '100', '10', '40'), accountCount: '1' }, 'annual')];
     plan.packageOrder = [];
     const read = new Workbook(); await read.xlsx.load(await (await buildWorkbook(plan)).xlsx.writeBuffer());
     const personal = read.getWorksheet('套餐对比')!;
@@ -69,15 +71,15 @@ describe('Excel export', () => {
     expect(personal.getCell('I2').value).toBe(560);
     expect(personal.getCell('R2').value).toBe(104);
     expect(personal.getCell('M2').value).toBe(0.4);
-    expect(personal.getCell('W2').value).toBe('年付');
+    expect(personal.getCell('W2').value).toBe('360天');
     expect(personal.getCell('X2').value).toBe(400);
     expect(personal.getCell('Y2').value).toBe(560);
     const all = read.getWorksheet('全部套餐对比')!;
     expect(all.rowCount).toBe(3);
     expect(all.getCell('B2').value).toBe('个人版');
     expect(all.getCell('B3').value).toBe('团队版');
-    expect(all.getCell('C2').value).toBe('年付');
-    expect(all.getCell('C3').value).toBe('季付');
+    expect(all.getCell('C2').value).toBe('360天');
+    expect(all.getCell('C3').value).toBe('90天');
     expect(all.getCell('G3').value).toBe(400);
     expect(all.getCell('H3').value).toBe(740);
     expect(all.getCell('M3').value).toBe(0.5);
@@ -116,10 +118,10 @@ describe('Excel export', () => {
     plan.packages = [editPackage(p, 'credits', '110')];
     const read = new Workbook(); await read.xlsx.load(await (await buildWorkbook(plan)).xlsx.writeBuffer());
     const sheet = read.getWorksheet('套餐对比')!;
-    expect(sheet.getCell('U2').value).toBe(67);
-    expect(sheet.getCell('V2').value).toBe(10);
+    expect(sheet.getCell('U2').value).toBe(134);
+    expect(sheet.getCell('V2').value).toBe(20);
     expect(sheet.getCell('V2').numFmt).toBe('#,##0');
-    expect(read.getWorksheet('方案设置')!.getCell('B12').value).toBe(11);
+    expect(read.getWorksheet('方案设置')!.getCell('B12').value).toBe(5.5);
   });
   it('exports account costs and remaining credit budgets as formatted numbers', async () => {
     const plan = createPlan('账号方案', true);

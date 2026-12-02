@@ -2,7 +2,7 @@ import { createPackage, createTeam, initialState } from './domain';
 import { STORAGE_KEY } from './storage';
 
 // Exercise editing and migration against a previously saved five-row scheme.
-// Fresh installs use the current thirteen-package defaults instead.
+// Fresh installs use the current eighteen-package defaults instead.
 export function seedLegacySample() {
   const state = initialState();
   const plan = state.plans[0];

@@ -68,7 +68,7 @@ describe('one visible editable margin field', () => {
     expect(screen.queryByText('保持 · 重新计算')).not.toBeInTheDocument();
     expect(screen.queryByText('自动')).not.toBeInTheDocument();
     const row = screen.getByRole('row', { name: '基础套餐对比' });
-    expect(within(row).getAllByRole('cell')).toHaveLength(15 + VIDEO_MODELS.length);
+    expect(within(row).getAllByRole('cell')).toHaveLength(13 + VIDEO_MODELS.length);
     expect(within(row).getAllByRole('textbox', { name: /毛利率/ })).toHaveLength(1);
   });
   it('shows actual personal margin and updates it in either editor and after manual credit changes', () => {

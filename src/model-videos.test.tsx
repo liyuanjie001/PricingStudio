@@ -14,27 +14,27 @@ describe('model video prices', () => {
   it('uses the supplied model credits, whole videos and discounted revenue', () => {
     const p = { ...createPackage('模型套餐', '500', '10'), manualCredits: '110' };
     const prices = analyzeModelVideos(analyze(p));
-    expect(prices.map(model => model.creditsPerVideo)).toEqual([34, 23, 18, 12, 11]);
-    expect(prices.map(model => model.videoCount)).toEqual([3, 4, 6, 9, 10]);
-    expect(prices.map(model => model.unitPrice)).toEqual([150, 112.5, 75, 50, 45]);
+    expect(prices.map(model => model.creditsPerVideo)).toEqual([5.5, 17, 11.5, 9, 6]);
+    expect(prices.map(model => model.videoCount)).toEqual([20, 6, 9, 12, 18]);
+    expect(prices.map(model => model.unitPrice)).toEqual([22.5, 75, 50, 37.5, 25]);
     const discounted = analyzeModelVideos(analyze(editPackage(p, 'discount', '20')));
-    expect(discounted.map(model => model.videoCount)).toEqual([3, 4, 6, 9, 10]);
-    expect(discounted[0].unitPrice).toBeCloseTo(400 / 3);
+    expect(discounted.map(model => model.videoCount)).toEqual([20, 6, 9, 12, 18]);
+    expect(discounted[1].unitPrice).toBeCloseTo(400 / 6);
   });
 
   it('does not pool team seat remainders and respects independently billed annual credits', () => {
     const team = { ...createTeamPackage(), seatCount: '3', fixedSeatCredits: '33' };
     const prices = analyzeModelVideos(analyzeTeam(team));
-    expect(prices.map(model => model.videoCount)).toEqual([0, 3, 3, 6, 9]);
-    expect(prices[0].unitPrice).toBeNull();
+    expect(prices.map(model => model.videoCount)).toEqual([18, 3, 6, 9, 15]);
     expect(prices[1].unitPrice).toBe(200);
+    expect(prices[2].unitPrice).toBe(100);
     const annual = analyzeModelVideos(analyzeTeam(changePackageBilling(team, 'annual')));
-    expect(annual[0].videoCount).toBe(9);
-    expect(annual[0].unitPrice).toBeCloseTo(2400 / 9);
+    expect(annual[1].videoCount).toBe(21);
+    expect(annual[1].unitPrice).toBeCloseTo(2400 / 21);
   });
 
   it('handles no videos and zero revenue without nonfinite prices', () => {
-    expect(analyzeModelVideos({ salePrice: 100, credits: 10 }).every(model => model.unitPrice === null)).toBe(true);
+    expect(analyzeModelVideos({ salePrice: 100, credits: 5 }).every(model => model.unitPrice === null)).toBe(true);
     expect(analyzeModelVideos({ salePrice: 0, credits: 100 }).every(model => model.unitPrice === 0)).toBe(true);
     expect(analyzeModelVideos({ salePrice: 0, credits: 0 }).every(model => model.unitPrice === null)).toBe(true);
   });
@@ -45,22 +45,22 @@ describe('model video prices', () => {
     fireEvent.change(screen.getByLabelText('优惠百分比输入'), { target: { value: '10' } });
     fireEvent.change(screen.getByLabelText('发放积分'), { target: { value: '110' } });
     const headers = within(screen.getByRole('table')).getAllByRole('columnheader');
-    expect(headers[14]).toHaveTextContent('操作');
+    expect(headers[12]).toHaveTextContent('操作');
     VIDEO_MODELS.forEach((model, index) => {
-      expect(headers[index + 15]).toHaveTextContent(model.name);
-      expect(headers[index + 15]).toHaveTextContent(`${model.creditsPerVideo} 积分 / 个`);
+      expect(headers[index + 13]).toHaveTextContent(model.name);
+      expect(headers[index + 13]).toHaveTextContent(`${model.creditsPerVideo} 积分 / 个`);
     });
     const row = screen.getByRole('row', { name: '基础套餐对比' });
     const cell = within(row).getByRole('cell', { name: '基础套餐 Seedance 2.5视频单价' });
-    expect(within(row).getAllByRole('cell')[15]).toBe(cell);
-    expect(cell).toHaveTextContent('¥150.00');
-    expect(cell).toHaveTextContent('3 个视频');
+    expect(within(row).getAllByRole('cell')[14]).toBe(cell);
+    expect(cell).toHaveTextContent('¥75.00');
+    expect(cell).toHaveTextContent('6 个视频');
     fireEvent.change(screen.getByLabelText('基础套餐优惠'), { target: { value: '20' } });
-    expect(cell).toHaveTextContent('¥133.33');
+    expect(cell).toHaveTextContent('¥66.67');
     expect(screen.getByRole('row', { name: '基础套餐对比' })).toBe(row);
     fireEvent.change(screen.getByLabelText('基础套餐发放积分'), { target: { value: '0' } });
     expect(cell).toHaveTextContent('—');
-    expect(screen.getByRole('cell', { name: '团队套餐 1 wan 3.0视频单价' })).toHaveTextContent('¥6.06');
+    expect(screen.getByRole('cell', { name: '团队套餐 1 wan 3.0视频单价' })).toHaveTextContent('¥2.99');
   });
 });
 

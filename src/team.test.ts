@@ -5,7 +5,7 @@ import { analyzeTeam, changeCreditCost, createPlan, createTeamPackage, editTeamP
 describe('price-first team packages', () => {
   it('allocates an identical credit budget to every seat after shared accounts', () => {
     expect(analyzeTeam(createTeamPackage())).toMatchObject({ seatCount: 2, seatPrice: 200, seatCredits: 370,
-      seatCost: 74, seatProfit: 100, seatVideoCount: 33, credits: 740, videoCount: 66,
+      seatCost: 74, seatProfit: 100, seatVideoCount: 67, credits: 740, videoCount: 134,
       listPrice: 400, salePrice: 400, budget: 200, creditBudget: 148, accountCost: 52, actualCost: 200, profit: 200, margin: 50 });
   });
   it('changes quantity without increasing credits per seat', () => {

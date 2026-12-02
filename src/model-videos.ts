@@ -1,12 +1,12 @@
 import Decimal from 'decimal.js';
 
-// 480P credits per complete video, supplied in the user's model comparison.
+// 480P credits per complete 5-second video, prorated from the 10-second rates.
 export const VIDEO_MODELS = [
-  { id: 'seedance-2.5', name: 'Seedance 2.5', creditsPerVideo: 34 },
-  { id: 'seedance-2.0', name: 'Seedance 2.0', creditsPerVideo: 23 },
-  { id: 'seedance-fast', name: 'Seedance 2.0 Fast', creditsPerVideo: 18 },
-  { id: 'seedance-mini', name: 'Seedance 2.0 Mini', creditsPerVideo: 12 },
-  { id: 'wan-3.0', name: 'wan 3.0', creditsPerVideo: 11 },
+  { id: 'wan-3.0', name: 'wan 3.0', creditsPerVideo: 5.5 },
+  { id: 'seedance-2.5', name: 'Seedance 2.5', creditsPerVideo: 17 },
+  { id: 'seedance-2.0', name: 'Seedance 2.0', creditsPerVideo: 11.5 },
+  { id: 'seedance-fast', name: 'Seedance 2.0 Fast', creditsPerVideo: 9 },
+  { id: 'seedance-mini', name: 'Seedance 2.0 Mini', creditsPerVideo: 6 },
 ] as const;
 
 interface VideoAllocation {

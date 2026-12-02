@@ -95,8 +95,8 @@ describe('discount editing in the calculator and comparison', () => {
     expect(screen.getByTestId('configured-credits')).toHaveTextContent('350');
     change('基础套餐优惠', '20');
     expect(screen.getByLabelText('发放积分')).toHaveValue('350');
-    expect(screen.getByTestId('actual-videos')).toHaveTextContent('31 个');
-    expect(screen.getByRole('cell', { name: '基础套餐视频单价' })).toHaveTextContent('¥2.58');
+    expect(screen.getByTestId('actual-videos')).toHaveTextContent('63 个');
+    expect(screen.getByRole('cell', { name: '基础套餐 wan 3.0视频单价' })).toHaveTextContent('¥1.27');
     fireEvent(window, new Event('pagehide')); view.unmount(); render(<App />);
     expect(screen.getByLabelText('发放积分')).toHaveValue('350');
     expect(restoreState(localStorage.getItem(STORAGE_KEY)!).plans[0].packages[0].discountCredits).toBe('350');
@@ -114,8 +114,8 @@ describe('discount editing in the calculator and comparison', () => {
     change('团队套餐 1优惠', '50');
     expect(screen.getByTestId('team-actual-cost')).toHaveTextContent('200.00');
     expect(screen.getByLabelText('团队毛利率')).toHaveValue('0');
-    expect(screen.getByRole('cell', { name: '团队套餐 1视频个数' })).toHaveTextContent('66 个');
-    expect(screen.getByRole('cell', { name: '团队套餐 1视频单价' })).toHaveTextContent('¥3.03');
+    expect(screen.getByRole('cell', { name: '团队套餐 1 wan 3.0视频单价' })).toHaveTextContent('134 个');
+    expect(screen.getByRole('cell', { name: '团队套餐 1 wan 3.0视频单价' })).toHaveTextContent('¥1.49');
     fireEvent(window, new Event('pagehide')); view.unmount(); render(<App />);
     expect(screen.getByTestId('seat-credits')).toHaveTextContent('370');
     change('团队套餐 1优惠', '99');

@@ -5,11 +5,11 @@ import { analyze, changeCreditCost, createPackage, createPlan, defaultPackages, 
 describe('price → budget → credits', () => {
   it('converts the screenshot example into complete videos', () => {
     const p = editPackage(createPackage('视频套餐', '500', '0', '60'), 'accountCount', '2');
-    expect(analyze(p)).toMatchObject({ suggestedCredits: 740, suggestedVideos: 67, videoCount: 67,
+    expect(analyze(p)).toMatchObject({ suggestedCredits: 740, suggestedVideos: 134, videoCount: 134,
       actualCost: 200, profit: 300, margin: 60 });
-    expect(analyze(editPackage(p, 'credits', '110'))).toMatchObject({ suggestedVideos: 67, videoCount: 10 });
+    expect(analyze(editPackage(p, 'credits', '110'))).toMatchObject({ suggestedVideos: 134, videoCount: 20 });
   });
-  it.each([[0, 0], [10, 0], [11, 1], [21, 1], [22, 2], [740, 67]])('converts %i credits to %i complete videos', (credits, videos) => {
+  it.each([[0, 0], [5, 0], [6, 1], [10, 1], [11, 2], [16, 2], [17, 3], [21, 3], [22, 4], [740, 134]])('converts %i credits to %i complete videos', (credits, videos) => {
     const p = editPackage(createPackage(), 'credits', String(credits));
     expect(analyze(p).videoCount).toBe(videos);
   });
@@ -117,15 +117,17 @@ describe('price → budget → credits', () => {
 
 describe('plan state', () => {
   it('sets sample prices and never stores obsolete quantity/cost drivers', () => {
-    expect(defaultPackages().map(p => p.listPrice)).toEqual(['500', '1000', '2000', '5000', '2000', '4000', '8000']);
+    expect(defaultPackages().map(p => p.listPrice)).toEqual(['500', '1000', '2000', '5000', '2000', '4000', '8000', '20000', '500', '1000', '2000', '5000']);
     const entries = orderedPackages(createPlan());
-    expect(entries).toHaveLength(13);
+    expect(entries).toHaveLength(18);
     expect(entries.map(({ p }) => p.name)).toEqual([
       '基础套餐', '标准套餐', '专业套餐', '旗舰套餐', '基础套餐 · 年付', '标准套餐 · 年付', '专业套餐 · 年付',
       '团队套餐 1', '团队套餐 2', '团队套餐 3', '团队套餐 1 · 年付', '团队套餐 2 · 年付', '团队套餐 3 · 年付',
+      '旗舰套餐 · 年付', '积分充值 1', '积分充值2', '积分充值 3', '积分充值 4',
     ]);
     expect(defaultPackages()[0]).toMatchObject({ accountCount: '2', targetMargin: '62', discountCredits: '690' });
-    expect(entries.at(-1)?.p).toMatchObject({ seatPrice: '10000', targetMargin: '38', fixedSeatCredits: '23200', billingCycle: 'annual' });
+    expect(entries[12].p).toMatchObject({ seatPrice: '20000', targetMargin: '48', fixedSeatCredits: '44200', billingCycle: 'annual' });
+    expect(entries.at(-1)?.p).toMatchObject({ recharge: true, listPrice: '5000', targetMargin: '48', accountCount: '0' });
     expect(defaultPackages()[0]).not.toHaveProperty('quantity'); expect(defaultPackages()[0]).not.toHaveProperty('driver');
   });
   it('keeps copied plans independent', () => {
@@ -147,7 +149,7 @@ describe('plan state', () => {
     s = studioReducer(s, { type: 'newPlan', name: '第二份' }); const active = s.activeId;
     s = studioReducer(s, { type: 'rename', id: first, name: '已改名' }); expect(s.activeId).toBe(active);
     s = studioReducer(s, { type: 'deletePlan', id: first }); expect(s.activeId).toBe(active);
-    s = studioReducer(s, { type: 'deletePlan', id: active }); expect(s.plans).toHaveLength(1); expect(orderedPackages(s.plans[0])).toHaveLength(13);
+    s = studioReducer(s, { type: 'deletePlan', id: active }); expect(s.plans).toHaveLength(1); expect(orderedPackages(s.plans[0])).toHaveLength(18);
   });
   it('resets only the active plan and its conversion rate', () => {
     let s = initialState(); s = studioReducer(s, { type: 'unitCost', value: '0.8' });

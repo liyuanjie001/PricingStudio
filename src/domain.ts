@@ -1,15 +1,18 @@
 import Decimal from 'decimal.js';
+import { DEFAULT_PACKAGE_TEMPLATES } from './default-packages';
 
 Decimal.set({ precision: 32, rounding: Decimal.ROUND_HALF_UP });
 const D = (value: Decimal.Value) => new Decimal(value);
 export const DEFAULT_CREDIT_COST = '0.2';
 export const ACCOUNT_UNIT_COST = '26';
-export const CREDITS_PER_VIDEO = 11;
+export const VIDEO_DURATION_SECONDS = 5;
+export const CREDITS_PER_VIDEO = 5.5;
 const MAX_CREDITS = Number.MAX_SAFE_INTEGER;
 export type BillingCycle = 'quarterly' | 'annual';
 
 export interface Package {
   id: string;
+  recharge?: boolean;
   billingCycle: BillingCycle;
   name: string;
   listPrice: string;
@@ -25,7 +28,7 @@ export interface Plan {
   id: string;
   name: string;
   creditUnitCost: string;
-  edition: 'personal' | 'team';
+  edition: 'personal' | 'team' | 'recharge';
   team: TeamState;
   packages: Package[];
   packageOrder?: string[];
@@ -109,6 +112,7 @@ export function validateNumber(field: NumericField, raw: string): string | undef
 }
 
 export function analyze(p: Package, creditUnitCost = DEFAULT_CREDIT_COST): Analysis {
+  if (p.recharge && !D(p.accountCount).isZero()) throw new Error('充值套餐不能包含账号成本');
   if (p.manualCredits !== null && validateNumber('credits', p.manualCredits)) throw new Error('发放积分超出可计算范围');
   if (p.discountCredits !== undefined && (typeof p.discountCredits !== 'string' || validateNumber('credits', p.discountCredits))) throw new Error('折扣保留积分配置无效');
   const unit = D(creditUnitCost);
@@ -184,7 +188,7 @@ export function forBillingCycle<T extends Analysis | TeamAnalysis>(base: T, cycl
   for (const [key, value] of Object.entries(base)) {
     if (typeof value !== 'number' || key === 'margin' || key === 'seatCount' || key === 'videoUnitPrice') continue;
     const scaled = D(value).times(4);
-    if (!Number.isFinite(scaled.toNumber()) || (counts.has(key) && scaled.gt(MAX_CREDITS))) throw new Error('全年汇总超出可计算范围，请减小输入数值');
+    if (!Number.isFinite(scaled.toNumber()) || (counts.has(key) && scaled.gt(MAX_CREDITS))) throw new Error('360天汇总超出可计算范围，请减小输入数值');
     Object.assign(result, { [key]: scaled.toNumber() });
   }
   return result;
@@ -264,6 +268,7 @@ export function setTeamMargin(p: TeamPackage, raw: string, unitCost = DEFAULT_CR
 // Period changes convert amounts once. From then on inputs are totals for that package's period.
 export function changePackageBilling<T extends Package | TeamPackage>(p: T, cycle: BillingCycle, unitCost = DEFAULT_CREDIT_COST): T {
   if (cycle !== 'quarterly' && cycle !== 'annual') throw new Error('购买周期无效');
+  if ('recharge' in p && p.recharge) return p;
   if (p.billingCycle === cycle) return p;
   const factor = cycle === 'annual' ? 4 : 0.25;
   const next = { ...p, billingCycle: cycle };
@@ -284,36 +289,22 @@ export function createPackage(name = '新套餐', listPrice = '100', discount = 
   return { id: uid(), name, billingCycle: 'quarterly', listPrice, discount, targetMargin, accountCount: '0', manualCredits: null, note: '' };
 }
 export function defaultPackages(): Package[] {
-  const personal = (name: string, price: string, margin: string, accounts: string, cycle: BillingCycle = 'quarterly'): Package =>
-    ({ ...createPackage(name, price, '0', margin), accountCount: accounts, billingCycle: cycle });
-  return [
-    { ...personal('基础套餐', '500', '62', '2'), discountCredits: '690' },
-    personal('标准套餐', '1000', '56', '5'),
-    personal('专业套餐', '2000', '52', '10'),
-    personal('旗舰套餐', '5000', '48', '30'),
-    personal('基础套餐 · 年付', '2000', '58', '2', 'annual'),
-    personal('标准套餐 · 年付', '4000', '52', '5', 'annual'),
-    personal('专业套餐 · 年付', '8000', '48', '10', 'annual'),
-  ];
+  return DEFAULT_PACKAGE_TEMPLATES.flatMap(template => template.kind === 'personal' ? [{ ...template.package, id: uid() }] : []);
 }
 export function defaultTeam(): TeamState {
-  const team = (name: string, price: string, margin: string, accounts: string, cycle: BillingCycle = 'quarterly', fixedSeatCredits: string | null = null): TeamPackage =>
-    ({ ...createTeamPackage(name), seatPrice: price, targetMargin: margin, accountCount: accounts, billingCycle: cycle, fixedSeatCredits });
-  const packages = [
-    team('团队套餐 1', '700', '50', '5'),
-    team('团队套餐 2', '1000', '45', '10'),
-    team('团队套餐 3', '2500', '40', '30'),
-    team('团队套餐 1 · 年付', '2800', '48', '5', 'annual'),
-    team('团队套餐 2 · 年付', '4000', '43', '10', 'annual', '8800'),
-    team('团队套餐 3 · 年付', '10000', '38', '30', 'annual', '23200'),
-  ];
+  const packages = DEFAULT_PACKAGE_TEMPLATES.flatMap(template => template.kind === 'team' ? [{ ...template.package, id: uid() }] : []);
   return { packages, selectedId: packages[0].id };
+}
+function defaultPackageOrder(packages: Package[], team: TeamPackage[]): string[] {
+  let personalIndex = 0, teamIndex = 0;
+  return DEFAULT_PACKAGE_TEMPLATES.map(template => template.kind === 'personal'
+    ? `personal:${packages[personalIndex++].id}` : `team:${team[teamIndex++].id}`);
 }
 export function createPlan(name = '我的定价方案', empty = false): Plan {
   const packages = empty ? [] : defaultPackages();
   const team = empty ? createTeam() : defaultTeam();
   return { id: uid(), name, creditUnitCost: DEFAULT_CREDIT_COST, edition: 'personal', team, packages,
-    packageOrder: [...packages.map(p => `personal:${p.id}`), ...team.packages.map(p => `team:${p.id}`)],
+    packageOrder: empty ? team.packages.map(p => `team:${p.id}`) : defaultPackageOrder(packages, team.packages),
     selectedId: packages[0]?.id ?? '', updatedAt: new Date().toISOString() };
 }
 export function initialState(): StudioState {
@@ -364,7 +355,7 @@ export function studioReducer(state: StudioState, action: Action): StudioState {
     next.packages = plan.packages.filter(p => p.id !== action.id);
     if (next.selectedId === action.id) next.selectedId = next.packages[0]?.id ?? '';
   }
-  if (action.type === 'reset') { next.packages = defaultPackages(); next.selectedId = next.packages[0].id; next.team = defaultTeam(); next.creditUnitCost = DEFAULT_CREDIT_COST; next.packageOrder = []; }
+  if (action.type === 'reset') { next.packages = defaultPackages(); next.selectedId = next.packages[0].id; next.team = defaultTeam(); next.creditUnitCost = DEFAULT_CREDIT_COST; next.packageOrder = defaultPackageOrder(next.packages, next.team.packages); }
   if (action.type === 'save') { next.name = action.name; next.savedAt = next.updatedAt; }
   next.packageOrder = orderedPackages(next).map(entry => entry.key);
   return { ...state, plans: state.plans.map(p => p.id === plan.id ? next : p) };
@@ -414,7 +405,7 @@ function restoreTeam(value: unknown, unitCost: string): TeamState {
     if (p.fixedSeatCredits === undefined) p.fixedSeatCredits = null;
     analyzeTeam(p as unknown as TeamPackage, unitCost);
   }
-  if (migratedPrices) value.migrationNotice = '团队版已改为按价格计算积分：季度原价、席位数、账号数和折扣已保留；目标毛利率现包含账号及折扣，积分按新规则重新计算。旧积分配置已备份，请核对。' + (value.legacyBackup ? ' 原逐席位配置已合并或分为独立套餐，每个套餐至少 2 席，请核对席位数量。' : '');
+  if (migratedPrices) value.migrationNotice = '团队版已改为按价格计算积分：90天原价、席位数、账号数和折扣已保留；目标毛利率现包含账号及折扣，积分按新规则重新计算。旧积分配置已备份，请核对。' + (value.legacyBackup ? ' 原逐席位配置已合并或分为独立套餐，每个套餐至少 2 席，请核对席位数量。' : '');
   if (typeof value.selectedId !== 'string' || !ids.has(value.selectedId)) value = { ...value, selectedId: value.packages[0].id };
   return value as unknown as TeamState;
 }
@@ -427,7 +418,7 @@ export function restoreState(raw: string): StudioState {
     if (!record(plan) || typeof plan.id !== 'string' || ids.has(plan.id) || typeof plan.name !== 'string' || !Array.isArray(plan.packages) || typeof plan.creditUnitCost !== 'string' || validateNumber('creditUnitCost', plan.creditUnitCost) || typeof plan.updatedAt !== 'string') throw new Error('本地方案格式无效');
     ids.add(plan.id);
     if (plan.edition === undefined) plan.edition = 'personal';
-    if (plan.edition !== 'personal' && plan.edition !== 'team') throw new Error('本地版本类型无效');
+    if (plan.edition !== 'personal' && plan.edition !== 'team' && plan.edition !== 'recharge') throw new Error('本地版本类型无效');
     const legacyCycle = plan.billingCycle;
     if (legacyCycle !== undefined && legacyCycle !== 'quarterly' && legacyCycle !== 'annual') throw new Error('购买周期无效');
     const legacyTeams = record(plan.team) && Array.isArray(plan.team.packages) ? plan.team.packages.filter(p => record(p) && p.billingCycle === undefined).map(p => (p as Record<string, unknown>).id) : [];
@@ -453,6 +444,8 @@ export function restoreState(raw: string): StudioState {
         }
       }
       if (p.billingCycle !== 'quarterly' && p.billingCycle !== 'annual') throw new Error('购买周期无效');
+      if (p.recharge !== undefined && typeof p.recharge !== 'boolean') throw new Error('充值套餐类型无效');
+      if (p.recharge && p.accountCount !== '0') throw new Error('充值套餐不能包含账号成本');
       for (const field of ['listPrice', 'discount', 'targetMargin', 'accountCount'] as const) {
         if (typeof p[field] !== 'string' || validateNumber(field === 'targetMargin' ? 'margin' : field, p[field])) throw new Error('本地套餐数值无效');
       }

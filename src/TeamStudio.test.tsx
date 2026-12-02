@@ -169,11 +169,11 @@ describe('team packages workspace', () => {
     fireEvent.click(document.querySelector('.scheme-settings summary')!);
     fireEvent.click(screen.getByRole('button', { name: '重置当前方案' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '确认重置' }));
-    expect(screen.getByLabelText('团队套餐优惠')).toHaveValue('0');
+    expect(screen.getByLabelText('团队套餐优惠')).toHaveValue('10');
     expect(screen.getByTestId('seat-count')).toHaveTextContent('2 个席位');
     expect(screen.getByRole('row', { name: '团队套餐 1对比' })).toHaveClass('selected-row');
     expect(screen.getByRole('row', { name: '团队套餐 2对比' })).toBeInTheDocument();
-    expect(within(screen.getByRole('table', { name: '套餐对比数据' })).getAllByRole('row')).toHaveLength(14);
+    expect(within(screen.getByRole('table', { name: '套餐对比数据' })).getAllByRole('row')).toHaveLength(19);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

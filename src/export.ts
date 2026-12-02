@@ -1,4 +1,4 @@
-import { ACCOUNT_UNIT_COST, CREDITS_PER_VIDEO, analyze, analyzeTeam, orderedPackages } from './domain';
+import { ACCOUNT_UNIT_COST, CREDITS_PER_VIDEO, VIDEO_DURATION_SECONDS, analyze, analyzeTeam, orderedPackages } from './domain';
 import type { Plan } from './domain';
 import { analyzeModelVideos, VIDEO_MODELS } from './model-videos';
 
@@ -15,17 +15,18 @@ export async function buildWorkbook(plan: Plan) {
     ['实际毛利率', '(实收金额 − 账号成本 − 发放积分 × 每积分成本) ÷ 实收金额'],
     ['零收入', '实际毛利率显示 —，实际亏损正常记录'],
     ['每账号成本', Number(ACCOUNT_UNIT_COST)], ['账号成本', '账号数量 × 每账号成本'],
-    ['每视频积分', CREDITS_PER_VIDEO], ['视频个数', '对应积分 ÷ 每视频积分，向下取整'],
+    ['每视频积分', CREDITS_PER_VIDEO], ['视频个数', '对应积分 ÷ 每个5秒视频积分，向下取整'],
+    ['视频时长（秒）', VIDEO_DURATION_SECONDS],
     ['团队每席积分', '按价格及目标计算每席积分；修改折扣或增减席位保持每席积分不变，实际毛利率重新计算'],
     ['团队实收', '每席原价 × 套餐席位数 × (1 − 套餐优惠百分比)，各套餐独立计算'],
     ['团队实际毛利率', '(团队实收 − 全部积分成本 − 团队账号总数 × 26) ÷ 团队实收'],
     ['购买周期', '逐套餐独立设置'],
-    ['周期规则', '年付和季付独立配置；金额与积分为套餐完整周期，账号每季26元、每年104元'],
-    ['年付视频数', '按套餐周期、每席积分除以 11 向下取整，再乘席位数'],
+    ['周期规则', '360天和90天独立配置；金额与积分为套餐完整周期，账号每90天26元、每360天104元'],
+    ['360天视频数', `按套餐周期、每席积分除以 ${CREDITS_PER_VIDEO} 向下取整，再乘席位数；每个视频 ${VIDEO_DURATION_SECONDS} 秒`],
     ['视频单价', '实收金额 ÷ 总视频个数；没有视频时显示 —'],
     ['折扣调整规则', '个人和团队修改折扣均保留已配置积分及成本，仅改变实收金额、利润、实际毛利率和视频单价'],
-    ['模型视频单价', '按各模型的积分消耗计算完整视频数，再用套餐实收金额除以视频数；团队按每席取整后汇总，各模型独立测算'],
-    ...VIDEO_MODELS.map(model => [`${model.name} · 480P`, `${model.creditsPerVideo} 积分 / 个`]),
+    ['模型视频单价', '按各模型5秒视频的积分消耗计算完整视频数，再用套餐实收金额除以视频数；团队按每席取整后汇总，各模型独立测算'],
+    ...VIDEO_MODELS.map(model => [`${model.name} · 480P · ${VIDEO_DURATION_SECONDS}秒`, `${model.creditsPerVideo} 积分 / 个`]),
   ]);
   settings.getColumn(1).width = 29; settings.getColumn(2).width = 78;
   settings.getCell('B4').numFmt = '¥0.00########';
@@ -37,7 +38,7 @@ export async function buildWorkbook(plan: Plan) {
     details.addRow([p.name, a.listPrice, Number(p.discount) / 100, a.salePrice, Number(p.targetMargin) / 100,
       a.budget, a.targetProfit, a.suggestedCredits, a.credits, a.manual ? '手动调整' : p.discountCredits !== undefined ? '折扣调整 · 积分保持' : '自动跟随', a.actualCost,
       a.profit, a.margin === null ? '—' : a.margin / 100, a.budgetRemaining, p.note,
-      Number(p.accountCount), Number(ACCOUNT_UNIT_COST) * (p.billingCycle === 'annual' ? 4 : 1), a.accountCost, a.creditBudget, a.creditCost, a.suggestedVideos, a.videoCount, p.billingCycle === 'annual' ? '年付' : '季付', a.listPrice, a.credits, a.videoUnitPrice ?? '—']);
+      Number(p.accountCount), p.recharge ? 0 : Number(ACCOUNT_UNIT_COST) * (p.billingCycle === 'annual' ? 4 : 1), a.accountCost, a.creditBudget, a.creditCost, a.suggestedVideos, a.videoCount, p.recharge ? '单次充值' : p.billingCycle === 'annual' ? '360天' : '90天', a.listPrice, a.credits, a.videoUnitPrice ?? '—']);
   }
   details.autoFilter = { from: 'A1', to: 'Z1' };
   details.columns.forEach((column, index) => {
@@ -54,7 +55,7 @@ export async function buildWorkbook(plan: Plan) {
     const a = analyzeTeam(p, plan.creditUnitCost);
     seats.addRow([p.name, a.seatCount, a.seatCredits, a.seatVideoCount, Number(p.targetMargin) / 100, a.seatCost, a.seatPrice, a.seatProfit]);
     summary.addRow([p.name, a.seatCount, a.credits, a.videoCount, Number(p.accountCount), Number(p.discount) / 100,
-      a.listPrice, a.discountAmount, a.salePrice, a.creditCost, a.accountCost, a.actualCost, a.profit, a.margin === null ? '—' : a.margin / 100, p.billingCycle === 'annual' ? '年付' : '季付', Number(p.targetMargin) / 100, a.budget, a.creditBudget, a.budgetRemaining, a.videoUnitPrice ?? '—']);
+      a.listPrice, a.discountAmount, a.salePrice, a.creditCost, a.accountCost, a.actualCost, a.profit, a.margin === null ? '—' : a.margin / 100, p.billingCycle === 'annual' ? '360天' : '90天', Number(p.targetMargin) / 100, a.budget, a.creditBudget, a.budgetRemaining, a.videoUnitPrice ?? '—']);
   }
   seats.autoFilter = { from: 'A1', to: 'H1' };
   seats.columns.forEach((column, index) => { column.width = 25; if (index > 0) column.numFmt = index === 4 ? '0.00%' : index >= 5 ? '¥#,##0.00;[Red]-¥#,##0.00' : '#,##0'; });
@@ -63,11 +64,12 @@ export async function buildWorkbook(plan: Plan) {
   summary.getColumn(16).numFmt = '0.00%';
   for (const index of [17, 18, 19, 20]) summary.getColumn(index).numFmt = '¥#,##0.00;[Red]-¥#,##0.00';
   const all = book.addWorksheet('全部套餐对比', { views: [{ state: 'frozen', ySplit: 1, xSplit: 1 }] });
-  all.addRow(['套餐', '版本', '周期', '席位数', '原价', '优惠比例', '实收金额', '总积分', '总视频数', '账号数', '总成本', '总利润', '实际毛利率', '视频单价', ...VIDEO_MODELS.map(model => `${model.name} 视频单价（480P · ${model.creditsPerVideo}积分）`)]);
+  all.addRow(['套餐', '版本', '周期', '席位数', '原价', '优惠比例', '实收金额', '总积分', '总视频数', '账号数', '总成本', '总利润', '实际毛利率', '视频单价', ...VIDEO_MODELS.map(model => `${model.name} 视频单价（480P · ${VIDEO_DURATION_SECONDS}秒 · ${model.creditsPerVideo}积分）`)]);
   for (const entry of orderedPackages(plan)) {
-      const p = entry.p, kind = entry.kind === 'personal' ? '个人版' : '团队版';
+      const p = entry.p, recharge = 'recharge' in p && p.recharge;
+      const kind = recharge ? '仅积分充值' : entry.kind === 'personal' ? '个人版' : '团队版';
       const a = 'seatCount' in p ? analyzeTeam(p, plan.creditUnitCost) : analyze(p, plan.creditUnitCost);
-      all.addRow([p.name, kind, p.billingCycle === 'annual' ? '年付' : '季付', 'seatCount' in a ? a.seatCount : '—', a.listPrice, Number(p.discount) / 100, a.salePrice, a.credits, a.videoCount, Number(p.accountCount), a.actualCost, a.profit, a.margin === null ? '—' : a.margin / 100, a.videoUnitPrice ?? '—', ...analyzeModelVideos(a).map(model => model.unitPrice ?? '—')]);
+      all.addRow([p.name, kind, recharge ? '单次充值' : p.billingCycle === 'annual' ? '360天' : '90天', 'seatCount' in a ? a.seatCount : '—', a.listPrice, Number(p.discount) / 100, a.salePrice, a.credits, a.videoCount, Number(p.accountCount), a.actualCost, a.profit, a.margin === null ? '—' : a.margin / 100, a.videoUnitPrice ?? '—', ...analyzeModelVideos(a).map(model => model.unitPrice ?? '—')]);
   }
   all.autoFilter = { from: 'A1', to: 'S1' };
   all.columns.forEach((column, index) => { column.width = index === 0 || index >= 14 ? 27 : 19; if ([4, 6, 10, 11, 13].includes(index) || index >= 14) column.numFmt = '¥#,##0.00;[Red]-¥#,##0.00'; else if ([5, 12].includes(index)) column.numFmt = '0.00%'; else if ([3, 7, 8, 9].includes(index)) column.numFmt = '#,##0'; });
