@@ -10,6 +10,7 @@ import { PackageBilling } from './PackageBilling';
 import { exportPlan } from './export';
 import { analyzeModelVideos, VIDEO_MODELS } from './model-videos';
 import { ComparisonScroll } from './ComparisonScroll';
+import { VideoPriceCalculator } from './VideoPriceCalculator';
 
 export { STORAGE_KEY } from './storage';
 const money = (value: number) => new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
@@ -21,6 +22,7 @@ type FieldRenderer = (p: Package, key: PackageField, label: string, options?: { 
 type TeamFieldRenderer = (p: TeamPackage, key: 'seatCount' | 'seatPrice' | 'discount' | 'targetMargin' | 'accountCount', label: string, options?: { prefix?: string; suffix?: string }) => ReactNode;
 
 export default function App() {
+  const [view, setView] = useState<'packages' | 'video-price'>('packages');
   const [boot] = useState(() => {
     try { return loadState(localStorage); }
     catch { return { state: initialState(), error: '浏览器未允许本地存储，当前可正常计算，但无法自动保存。请导出 Excel 备份。', notice: '' }; }
@@ -257,10 +259,14 @@ export default function App() {
 
   return <div className="app">
     <header className="site-header"><div className="header-inner">
-      <a href="#" className="brand"><span className="brand-icon"><Layers3 size={21} /></span><strong>Pricing Studio</strong><span className="brand-tag">积分定价工作台</span></a>
+      <button className="brand" aria-label="返回套餐定价工作台" onClick={() => setView('packages')}><span className="brand-icon"><Layers3 size={21} /></span><strong>Pricing Studio</strong><span className="brand-tag">积分定价工作台</span></button>
+      <nav className="site-nav" aria-label="工作台入口">
+        <button className={view === 'packages' ? 'active' : ''} aria-current={view === 'packages' ? 'page' : undefined} onClick={() => setView('packages')}>套餐定价</button>
+        <button className={view === 'video-price' ? 'active' : ''} aria-current={view === 'video-price' ? 'page' : undefined} onClick={() => setView('video-price')}>视频价格计算器</button>
+      </nav>
       <span className="private-label"><ShieldCheck size={14} /> 本地保存 · CNY</span>
     </div></header>
-    <main>
+    {view === 'video-price' ? <div className="video-quote-host"><VideoPriceCalculator /></div> : <main>
       <div className="layout-controls">
         <button className="button small calculator-toggle" aria-expanded={!calculatorCollapsed} aria-controls="pricing-editor" onClick={toggleCalculator}>{calculatorCollapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}{calculatorCollapsed ? '展开计算器' : '收起计算器'}</button>
       </div>
@@ -325,7 +331,7 @@ export default function App() {
       </section>
       </div>
       <footer><span><ShieldCheck size={13} />数据只保存在当前浏览器</span><button onClick={() => setModal('help')}><CircleHelp size={13} />计算说明</button></footer>
-    </main>
+    </main>}
     {toast && <div className="toast" role="status"><CheckCircle2 size={18} />{toast}<button onClick={() => setToast('')} aria-label="关闭提示"><X size={14} /></button></div>}
     {modal && <ModalFrame title={{ save: '保存定价方案', manage: '我的定价方案', help: '计算说明', reset: '重置当前方案' }[modal]} onClose={() => setModal(null)}>
       {modal === 'save' && <form onSubmit={e => { e.preventDefault(); save(); }}><p className="modal-description">保存个人套餐、团队席位、充值套餐、账号数量、折扣及积分设置。</p><label className="modal-label" htmlFor="plan-name">方案名称</label><input id="plan-name" className="text-input" autoFocus maxLength={80} value={planName} onChange={e => setPlanName(e.target.value)} /><label className="checkbox-label"><input type="checkbox" checked={saveAs} onChange={e => setSaveAs(e.target.checked)} />另存为新方案，保留当前方案</label><div className="modal-actions"><button type="button" className="button" onClick={() => setModal(null)}>取消</button><button className="button primary" disabled={!planName.trim() || hasErrors}><Save size={14} />保存方案</button></div></form>}
